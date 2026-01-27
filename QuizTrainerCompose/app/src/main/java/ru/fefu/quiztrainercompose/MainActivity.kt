@@ -5,9 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ru.fefu.quiztrainercompose.ui.screens.QuestionScreen
@@ -37,7 +35,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun QuizApp() {
     val viewModel: QuizViewModel = viewModel()
-    val uiState by viewModel.uiState.collectAsState()
+    val uiState = viewModel.uiState
 
     when (uiState.currentScreen) {
         Screen.WELCOME -> {

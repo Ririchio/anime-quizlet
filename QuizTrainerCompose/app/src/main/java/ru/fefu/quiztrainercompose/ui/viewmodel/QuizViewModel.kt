@@ -1,60 +1,74 @@
 package ru.fefu.quiztrainercompose.ui.viewmodel
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import ru.fefu.quiztrainercompose.data.Question
 import ru.fefu.quiztrainercompose.data.QuizRepository
 
-class QuizViewModel : ViewModel() {
+class QuizViewModel(
+    private val quizRepository: QuizRepository = QuizRepository
+) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(QuizUiState())
-    val uiState: StateFlow<QuizUiState> = _uiState.asStateFlow()
-
-    private val questions: List<Question> = QuizRepository.getQuizQuestions()
+    var uiState by mutableStateOf(QuizUiState())
+        private set
 
     init {
-        resetQuiz()
+        loadQuestions()
+    }
+
+    private fun loadQuestions() {
+        val questions = quizRepository.getQuizQuestions()
+        uiState = uiState.copy(
+            questions = questions,
+            totalQuestions = questions.size
+        )
     }
 
     fun onEvent(event: QuizEvent) {
         when (event) {
             QuizEvent.StartQuiz -> {
-                resetQuiz()
-                _uiState.value = _uiState.value.copy(
+                uiState = uiState.copy(
                     currentScreen = Screen.QUESTION,
-                    currentQuestionIndex = 0
+                    currentQuestionIndex = 0,
+                    selectedAnswerIndex = null,
+                    isNextButtonEnabled = false
                 )
             }
 
             is QuizEvent.SelectAnswer -> {
-                _uiState.value = _uiState.value.copy(
+                uiState = uiState.copy(
                     selectedAnswerIndex = event.index,
                     isNextButtonEnabled = true
                 )
             }
 
             QuizEvent.NextQuestion -> {
-                val currentState = _uiState.value
-                val currentQuestion = questions[currentState.currentQuestionIndex]
+                val currentState = uiState
 
+                if (currentState.questions.isEmpty() ||
+                    currentState.currentQuestionIndex >= currentState.questions.size) {
+                    return
+                }
+
+                val currentQuestion = currentState.questions[currentState.currentQuestionIndex]
                 val isCorrect = currentState.selectedAnswerIndex == currentQuestion.correctAnswerIndex
 
-                val newCorrectAnswers = if (isCorrect) currentState.correctAnswers + 1 else currentState.correctAnswers
-                val isLastQuestion = currentState.currentQuestionIndex == questions.size - 1
+                val newCorrectAnswers = if (isCorrect) currentState.correctAnswers + 1
+                else currentState.correctAnswers
+
+                val isLastQuestion = currentState.currentQuestionIndex == currentState.questions.size - 1
 
                 if (isLastQuestion) {
-
-                    _uiState.value = currentState.copy(
+                    uiState = uiState.copy(
                         correctAnswers = newCorrectAnswers,
                         currentScreen = Screen.RESULT,
                         selectedAnswerIndex = null,
                         isNextButtonEnabled = false
                     )
                 } else {
-
-                    _uiState.value = currentState.copy(
+                    uiState = uiState.copy(
                         correctAnswers = newCorrectAnswers,
                         currentQuestionIndex = currentState.currentQuestionIndex + 1,
                         selectedAnswerIndex = null,
@@ -64,19 +78,15 @@ class QuizViewModel : ViewModel() {
             }
 
             QuizEvent.RestartQuiz -> {
-                resetQuiz()
-                _uiState.value = _uiState.value.copy(
-                    currentScreen = Screen.WELCOME
+                uiState = uiState.copy(
+                    currentScreen = Screen.WELCOME,
+                    currentQuestionIndex = 0,
+                    selectedAnswerIndex = null,
+                    correctAnswers = 0,
+                    isNextButtonEnabled = false
                 )
             }
         }
-    }
-
-    private fun resetQuiz() {
-        _uiState.value = QuizUiState(
-            questions = questions,
-            totalQuestions = questions.size
-        )
     }
 }
 
